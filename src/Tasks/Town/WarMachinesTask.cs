@@ -23,7 +23,7 @@ public class WarMachinesTask : BotTask
     // starves the tree's dearer nodes. The user's rule (07/11): the Personal Tree comes first, and
     // until it reaches this level the Warmachines badge stays lit on purpose. Past it this comes back
     // by itself, so "enabled" stays true.
-    private const int TreeLevelFirst = 50;
+    internal const int TreeLevelFirst = 50;
 
     private static bool TreeIsDone => TreeOfLife.PersonalLevel >= TreeLevelFirst;
 

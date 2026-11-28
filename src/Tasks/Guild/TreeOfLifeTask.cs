@@ -29,6 +29,16 @@ public class TreeOfLifeTask : BotTask
 
     public override IEnumerator Execute()
     {
+        // The user's rule (28/11): at level 50 (the 4th guardian) the Expedition Tokens go to the War
+        // Machines instead, for the campaign's stars (70 open the Warfront dungeons). An event challenge's
+        // upgrade is still bought (Buy, from EventChallengeActions).
+        if (TreeOfLife.PersonalLevel >= Town.WarMachinesTask.TreeLevelFirst)
+        {
+            Debug($"[INFO] Personal Tree at level {TreeOfLife.PersonalLevel}: the tokens go to the War Machines - not opening.");
+            NextRunTime = DateTime.Now + RecheckDelay;
+            yield break;
+        }
+
         if (TreeOfLife.NextFromGame is { } next && GameState.ExpeditionTokens is { } tokens && tokens < next.Cost)
         {
             Debug($"[INFO] From the game: {tokens:0} tokens, next {next.Name} at {next.Level} costs " +

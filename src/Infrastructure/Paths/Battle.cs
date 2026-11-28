@@ -115,6 +115,9 @@ public static partial class Paths
             // Opens Magic Quarters on its Chaos Rift (holy damage) tab.
             public const string GuardianHolyUpgrade = "GuardianHolyUpgrade";
 
+            // The game's badge for a mercenary the Contracts can hire (NotificationType.Mercenaries).
+            public const string Mercenaries = "Mercenaries";
+
             // Lit once a guardian's evolution and the Contracts allow its next rarity (Steam-19, 28/11).
             public const string GuardianRarity = "GuardianRarity";
 

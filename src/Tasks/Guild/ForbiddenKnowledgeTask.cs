@@ -34,23 +34,27 @@ public class ForbiddenKnowledgeTask : BotTask
         (DarkGods.Yamanoth, () => ForbiddenKnowledge.OpenYamanothTab)
     };
 
-    // Nothing to do on the board, by the game's data: no node below the cap a level is paid for, no recruit.
-    private static bool Idle((int Tomes, int Open, int Cost, bool Recruit)? board) =>
-        board is { } b && !b.Recruit && (b.Open == 0 || b.Tomes < b.Cost);
+    // Nothing to do on the board, by the game's data: no recruit, and no node below the cap a level is paid
+    // for - or the tomes are being kept for the recruit (ForbiddenKnowledge.SavingForGod).
+    private static bool Idle((int Tomes, int Open, int Cost, bool Recruit)? board, bool saving) =>
+        board is { } b && !b.Recruit && (saving || b.Open == 0 || b.Tomes < b.Cost);
 
     public override IEnumerator Execute()
     {
         // A lit badge is the game's own word that something's there: then every board is looked at.
         var badge = IsNotificationVisible();
-        var boards = Boards.Select(b => (b.God, b.Open, Data: ForbiddenKnowledge.Board(b.God))).ToList();
-        if (!badge && boards.All(b => Idle(b.Data)))
+        var boards = Boards.Select(b => (b.God, b.Open, Data: ForbiddenKnowledge.Board(b.God), Saving: ForbiddenKnowledge.SavingForGod(b.God) == true)).ToList();
+        var state = string.Join(", ", boards.Select(b =>
+            $"{b.God} {b.Data?.Tomes} tomes, {b.Data?.Open} open, lowest node {ForbiddenKnowledge.LowestNode(b.God)}{(b.Saving ? ", saving for the recruit" : "")}"));
+        if (!badge && boards.All(b => Idle(b.Data, b.Saving)))
         {
             // 71-80 s a run before, opening every node's preview to buy nothing (TESTING.md, Steam-26 27/11).
-            Debug("[INFO] From the game: " + string.Join(", ", boards.Select(b =>
-                $"{b.God} {b.Data?.Tomes} tomes, {b.Data?.Open} open, {b.Data?.Cost} each")) + " - not opening.");
+            Debug($"[INFO] From the game: {state} ({ForbiddenKnowledge.RecruitRule}) - not opening.");
             NextRunTime = DateTime.Now + RecheckDelay;
             yield break;
         }
+
+        Debug($"[INFO] Forbidden Knowledge from the game: {state} ({ForbiddenKnowledge.RecruitRule}).");
 
         yield return Notifications.ForbiddenKnowledge;
 
@@ -64,13 +68,14 @@ public class ForbiddenKnowledgeTask : BotTask
             yield break;
         }
 
-        foreach (var (god, open, data) in boards)
+        foreach (var (god, open, data, saving) in boards)
         {
-            if (!badge && Idle(data)) continue;
+            if (!badge && Idle(data, saving)) continue;
 
             yield return open();
-            yield return UpgradeBoard(god);
-            yield return ForbiddenKnowledge.TryRecruit();
+            // A board whose god is being saved for keeps its tomes: only the recruit, once 50 are there.
+            if (!saving) yield return UpgradeBoard(god);
+            yield return ForbiddenKnowledge.TryRecruit(line => Debug(line));
         }
 
         yield return ForbiddenKnowledge.Close;
