@@ -151,6 +151,18 @@ in più).
 - **DLL 538375a** (Mercenari, tomi, albero al 50, confronto L/M di Hall of Heroes) messa alle 19:30 in tutti
   i 48 Mods (rinomina + copia): -17 la usa dalle 19:25, le altre dal riavvio delle 23:00.
 - Script dei controlli in `tools\Fleet`, disassemblatore in `tests\GameApi\dis_il2cpp.py`.
+- **-21 alle 21:22** (ok dell'utente): era l'unica con `[amuletshoptask] dry_run = true` e `[formationtask]
+  dry_run = true` (dimenticanza, nessun motivo scritto): ora `false` come le altre 31. Gli amuleti per tier
+  funzionano su tutte (il 28/11 -30 ha comprato Alchemy, tier 1, gemme 3024 → 1024; le altre hanno
+  saltato per la riserva dei tier sopra, per le gemme o perché l'amuleto è a chiavi).
+- **Riavvio delle 23:00:** tutte e 32 su (17-31 alle 23:01-23:06, 0-16 alle 23:01-23:10) con la DLL 538375a
+  (F47AF72E5D in tutti i 48 Mods), nessun errore nuovo. Mercenari: 134-594 contratti, costo 1000 - non
+  apre da nessuna parte; Forbidden Knowledge "recruit at research 10, 50 tomes".
+- **Proposte in attesa dell'utente** (21:30): spendere i picconi fermi (300-650 per account, ~16.000 in
+  flotta; servono solo al cristallo di gilda, che rompendosi dà Arcane Crystals a tutti) oltre una riserva
+  per le sfide (proposta 100), dopo la quest del minatore; donare le monete di gilda ferme su 17-31 (75-104k
+  per account, contro 0,8-13k su 0-16); verificare dal vivo se HeroUpgrade preme anche il pulsante d'oro del
+  guardiano (milestone d'oro dei guardiani dalla 9.0.7, `BattleEntitySlotInteraction.SetGuardianLevelUpButtonState`).
 
 **Dettagli e numeri della notte e della mattina:** sezioni "Fatto il 28/11 alle 10:45" e "Fatto il 28/11
 alle 05:10" qui sotto.
