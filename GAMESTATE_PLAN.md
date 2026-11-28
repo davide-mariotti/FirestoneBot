@@ -1,14 +1,14 @@
 # Piano: il bot legge e naviga dal codice del gioco, non dallo schermo
 
-## LEGGI PRIMA: prompt per una nuova chat (aggiornato il 28/11 mattina)
+## LEGGI PRIMA: prompt per una nuova chat (aggiornato il 28/11 sera)
 
 Se l'utente scrive "LEGGI GAMESTATE_PLAN.md", parti da qui. Scrivi all'utente **sempre in italiano**.
 
-**Il lavoro.** Repo `C:\Repos\FirestoneBot`, branch **main**: il 28/11 alle 12:38 `game-state` è stato
-unito a main (c6ab45a, `--no-ff`) su richiesta dell'utente, e si lavora su main. Il
-bot decide dai dati del gioco (handler IL2CPP da `GameInitialize.HandlerLoader` / `MenuLoader`, in
-codice `GameState.H`) invece di leggere lo schermo. Fai commit e push dopo ogni passo verificato, e
-aggiorna questo file con quello che fai e coi numeri visti nei log.
+**Il lavoro.** Repo `C:\Repos\FirestoneBot`, branch **main** (il 28/11 alle 12:38 `game-state` è stato unito
+a main, c6ab45a `--no-ff`; il branch è allineato e non si usa più). Il bot decide dai dati del gioco
+(handler IL2CPP da `GameInitialize.HandlerLoader` / `MenuLoader`, in codice `GameState.H`) invece di
+leggere lo schermo. Fai commit e push dopo ogni passo verificato (sempre, senza chiedere), e aggiorna
+questo file con quello che fai e coi numeri visti nei log.
 
 **Regole che non cambiano:**
 - solo letture di dati e le stesse chiamate della UI del gioco (`OpenMenu`, `CloseLastOnMenuStack`,
@@ -18,37 +18,144 @@ aggiorna questo file con quello che fai e coi numeri visti nei log.
 - un dato nuovo prima si confronta con lo schermo e lo si usa solo quando coincide; se un errore costa
   una spesa, il task si fida dei dati solo dopo una visita in cui coincidevano;
 - una spesa conta solo quando la valuta (o la quantità) scende, e un'icona di prezzo diversa ferma il
-  click;
-- non toccare: i doni di gilda (`ClaimMemberRewardsFromGuildItems`, l'utente deve ancora rispondere),
-  Frostfire;
-- scelte di gioco dell'utente (28/11): **Midas Touch** è scarso e prezioso (il Merchant non lo vende più,
-  si usa solo dove serve davvero); **Strange Dust** solo per guardiani ed eroi, **niente Alchimista**;
-  Meteorite Research resta com'è; l'Empower segue la regola della crescita.
+  click (contratti: "contract", tomi: "tome", Strange Dust: "strangeDust64"; mai "gem64");
+- quando una schermata non ha path verificati, i pulsanti si prendono dagli oggetti del gioco (es.
+  `MagicQuartersMech.submenusButtonList`, `MercenariesSubmenu.hireMercenaryButton`): così è nato al primo
+  colpo `GuardianRarityTask`.
 
-**Dove gira.** Dal 28/11 alle 12:40 su **tutte le 32 istanze**: Steam-17..31 su PC-Guesly (questo PC,
-box Sandboxie `C:\Sandbox\dmari\SteamB<N>`) e Steam-0..16 su DESKTOP-ADMIN (192.168.1.11, WinRM con
-`$HOME\desktop-admin.cred`; box `C:\Sandbox\Admin\SteamB<N>`, ognuna col suo `Mods` oltre a quello
-reale; Steam-0 fuori box). Stessa build del gioco ovunque (GameAssembly.dll 77.980.160 byte del 06/11).
-DLL di main di prima per tornare indietro: `C:\Repos\FirestoneBot-test-backup\2026-11-28-fleet-main`
-qui, `C:\Repos\FirestoneBot-test-backup\2026-11-28-admin-main` su DESKTOP-ADMIN.
-- Deploy su DESKTOP-ADMIN (niente build là): stage delle DLL con `Copy-Item -ToSession`, stop con
-  `restart_fleet.ps1 -From 0 -To 16 -Stop` (con `TEMP`/`USERNAME` di Admin), copia nei Mods reali e delle
-  box, cfg delle box, poi togliere `restart_fleet.paused` e `Start-ScheduledTask Firestone_Riavvio`
-  (dettaglio in MULTI_INSTANCE_SETUP.md, 3.1).
+**Scelte di gioco dell'utente** (28/11, anche in memoria `precious-resources`):
+- **Midas Touch** scarso e prezioso (mai venduto, il push non lo usa); **Strange Dust** solo guardiani ed
+  eroi, **niente Alchimista**; Meteorite Research com'è; Empower con la regola della crescita;
+- **push giornaliero** acceso su tutte le 32 (`[dailypushtask] enabled = true, mode = "on"`);
+- **mercenari** comprati appena i contratti bastano (`MercenariesTask`); i contratti li usano anche la rarità
+  di eroi e guardiani, senza riserva;
+- **tomi** di Ledra / Yamanoth / Kramatak: a ricerca completa si tengono per reclutare il dio (50). L'utente ha
+  detto "livello 5", il gioco chiede **10** su ogni nodo (`GodUnlockResearchReq`): il bot segue il gioco;
+- **Expedition Token**: albero personale fino al 50 (4° guardiano), poi alle War Machines per le 70 stelle
+  della campagna (sbloccano i dungeon del Warfront);
+- da non fare: dungeon del Warfront e Tower of Souls (non sbloccati su nessun account), oggetti di gilda
+  (`ClaimMemberRewardsFromGuildItems`: servirebbe la top 10 delle gilde in Chaos Rift), la schermata "nuovo
+  eroe" (`HeroUnlock`: la chiude il watchdog e va bene così);
+- **Frostfire Festival** (dal 03/12 verso le 10:00): l'utente pensava che il task degli eventi lo gestisse,
+  ma non c'è nessun task Frostfire (EventTask: Decorated Heroes, Mini, New Player, Trick or Treat). Gliel'ho
+  detto il 28/11 sera: aspetta la sua risposta prima di farlo (dati in `FrostfireFestivalHandler`).
+
+**Dove gira.** Su **tutte le 32 istanze**, la stessa DLL:
+- Steam-17..31 su PC-Guesly (questo PC): box `C:\Sandbox\dmari\SteamB<N>`, DLL solo nel `Mods` reale
+  (`C:\Program Files (x86)\Steam-<N>\...\Firestone\Mods`), cfg e log nella box;
+- Steam-0..16 su DESKTOP-ADMIN (192.168.1.11, `Invoke-Command -ComputerName 192.168.1.11 -Credential
+  (Import-Clixml $HOME\desktop-admin.cred)`): box `C:\Sandbox\Admin\SteamB<N>` con un `Mods` proprio oltre
+  a quello reale (vanno aggiornati tutti e due), Steam-0 fuori box; niente build là: le DLL arrivano da qui
+  con `Copy-Item -ToSession` in `C:\Repos\FirebotStage`, il repo remoto si aggiorna con
+  `git -c safe.directory=* pull`;
+- la build del gioco è la stessa ovunque (GameAssembly.dll 77.980.160 byte del 06/11): una DLL compilata
+  contro gli assembly di SteamB27 va su tutte;
+- riavvii programmati su tutti e due i PC alle **05, 11, 17, 23**: una DLL messa nei Mods col trucco della
+  rinomina (`firebot.dll` → `firebot.dll.old<data>`, poi copia; il gioco tiene aperta la vecchia) entra al
+  riavvio dopo, senza fermare niente;
+- DLL di main di prima del merge, per tornare indietro: `C:\Repos\FirestoneBot-test-backup\2026-11-28-fleet-main`
+  qui e `C:\Repos\FirestoneBot-test-backup\2026-11-28-admin-main` su DESKTOP-ADMIN.
+
+**Comandi.**
 - Build: `$env:COMMON_DIR="C:\Program Files (x86)\Steam-17\steamapps\common"; dotnet build C:\Repos\FirestoneBot\src\firebot.csproj -c Release -p:Il2CppAssembliesDir="C:\Sandbox\dmari\SteamB27\drive\C\Program Files (x86)\Steam-27\steamapps\common\Firestone\MelonLoader\Il2CppAssemblies"`;
-  test: `dotnet test tests\Firebot.TalentEngine.Tests` (97 al 28/11).
-- Deploy di un'istanza, che la riavvia da solo (controlla sempre che dica "up"):
-  `powershell -ExecutionPolicy Bypass -File tools\Restart\deploy_test.ps1 -Instance N`, con
-  `-ResetTasks a,b` per far ripartire subito dei task e `-Set "sezione.chiave=valore"` per scrivere voci
-  del cfg a gioco fermo (aggiunge sezione e voce se mancano). Per la flotta: un'istanza alla volta.
-- Log: `C:\Sandbox\dmari\SteamB<N>\drive\C\Program Files (x86)\Steam-<N>\steamapps\common\Firestone\MelonLoader\Latest.log`
-  (e `Logs\`), da leggere in condivisione (`[IO.File]::Open(p,'Open','Read','ReadWrite')`). Da
-  guardare: `[Task] X finished in`, `[FAILED] Task`, `[GameState] mismatch` / `fallback` (noti e
-  innocui: `research state` KeyNotFound '0', `weekly quests renew`, i sigilli di Hall of Heroes al primo
-  giro di un'istanza), le due eccezioni di MelonLoader a ogni avvio ("Unable to get process modules",
-  "SetAsLastSibling").
+  test: `dotnet test tests\Firebot.TalentEngine.Tests` (98 al 28/11).
+- Deploy di un'istanza qui, che la riavvia (controlla che dica "up"):
+  `powershell -ExecutionPolicy Bypass -File tools\Restart\deploy_test.ps1 -Instance N`, con `-ResetTasks a,b`
+  (i task ripartono subito) e `-Set "sezione.chiave=valore"` (voci del cfg scritte a gioco fermo). Due
+  riavvii della stessa istanza a pochi minuti l'uno dall'altro possono lasciarla sulla schermata di
+  caricamento ("off the server"): il bot la chiude dopo 5 minuti.
+- Flotta qui: un'istanza alla volta col deploy, o rinomina + copia nei Mods e riavvio programmato.
+  DESKTOP-ADMIN: stop con `restart_fleet.ps1 -From 0 -To 16 -Stop` (con `$env:TEMP =
+  'C:\Users\Admin\AppData\Local\Temp'; $env:USERNAME = 'Admin'`), copia nei Mods reali e delle box, cfg delle
+  box, poi togliere `restart_fleet.paused` e `Start-ScheduledTask Firestone_Riavvio` (17 istanze in ~9 minuti).
+- Controllo della flotta (`tools\Fleet`): `check_local.ps1` (17-31), `check_remote.ps1` (0-16 via WinRM),
+  `badges_long.ps1` (badge accesi 45+ minuti), `watch_fleet.ps1` (per il Monitor: righe d'errore nuove di
+  tutte le 32 ogni 2 minuti).
+- Log: `...\SteamB<N>\drive\C\Program Files (x86)\Steam-<N>\steamapps\common\Firestone\MelonLoader\Latest.log`
+  (e `Logs\`), in condivisione (`[IO.File]::Open(p,'Open','Read','ReadWrite')`). Noti e innocui:
+  `research state` KeyNotFound '0' (con lo stack trace sotto), `weekly quests renew`, `arena opponent power`
+  alla prima lettura dell'Arena, i sigilli di Hall of Heroes al primo giro, le due eccezioni di MelonLoader
+  all'avvio, `[Watchdog] Still open ... [HeroUnlock]` quando il gioco sblocca un eroe.
+- Codice del gioco: `tests\GameApi\CoreASM.dll.api.txt` (gitignored) per nomi e tipi; per il corpo di un
+  metodo `tests\GameApi\dis_il2cpp.py` (REA per gli indirizzi + capstone, istruzioni in testa al file).
 
-**Cosa è nuovo dal 28/11 notte e va verificato** (dettaglio più sotto in "Fatto il 28/11"):
+**Da verificare dalla prossima chat:**
+1. Il riavvio delle 23:00 del 28/11 carica la DLL 538375a (MD5 F47AF72E5D) su tutte le 32: le righe nuove
+   sono `[MercenariesTask] From the game: N Contracts, a mercenary costs M`, `ForbiddenKnowledgeTask ...
+   lowest node X ... (recruit at research 10, 50 tomes)`, `Personal Tree at level` (solo a 50).
+2. Il primo mercenario comprato davvero (icone del prezzo, contratti che scendono, `HeroUnlock` chiusa),
+   il primo dio reclutato (icona "tome"), il primo albero personale al 50 (le War Machines prendono i token):
+   nessuno dei tre è ancora successo.
+3. Ogni sfida "uccidi N nemici con un eroe" (Stardust fino all'01/12 10:00, poi altri mini-eventi): eroe
+   dentro, 100/100, squadra migliore rimessa (righe `Formation: mini-event hero`). Sette giri completi il 28/11.
+4. Il cambio di mini-evento del 03/12 alle 10:00 (Primordial Elements): la riga `From the game at this
+   visit` dice cosa legge il gioco; con la regola delle date deve aprirsi subito.
+5. Push giornaliero: una volta per giorno di gioco, 12 usi su 12; le scorte scendono di 1 per tipo al giorno.
+6. Rarità dei guardiani: il prossimo passo è Rare (evoluzione 10, 70 contratti).
+7. La regola della crescita dell'Empower e lo stage di farm al muro: misurare durata delle run e crescita del
+   banco rispetto alla regola vecchia (vedi "Fatto il 28/11 alle 05:10").
+
+**Resta da fare / idee:** `GameStateProbe` è ancora dentro (il piano voleva toglierla prima del merge: serve
+ancora ai controlli, toglierla quando l'utente vuole); la regola dei livelli delle sfide del calendario;
+Oracle Rituals scelti dai premi (scelta dell'utente); il badge OraclesGift che resta acceso dopo la
+riscossione; il confine dei 170 s dell'accelerazione gratuita degli esperimenti (-2 alle 17:17, una visita
+in più).
+
+**Fatto il 28/11 pomeriggio e sera** (dopo "Fatto il 28/11 alle 10:45", qui sotto):
+- **Merge e rollout.** Alle 12:38 merge di `game-state` su main (c6ab45a). Steam-0..16 su DESKTOP-ADMIN, che
+  giravano ancora main: DLL di main salvate, flotta fermata alle 12:40, DLL nuove nei Mods reali e delle box,
+  push acceso e task cambiati azzerati nei cfg delle box, riavvio: tutte su alle 12:50. Steam-17..31: push
+  acceso con `-Set` alle 12:41-12:56. Stessa DLL (9C81A16264) su tutte le 32.
+- **Prova della squadra per abilità chiusa** (-28): muri 1012, 1013, 1014, 1015 in tre run intere (+1 a run,
+  contro +0-6 prima): nessun guadagno, -28 di nuovo a `damage` alle 12:53.
+- **Push giornaliero esteso a tutte le 32** (prima solo -27: 1037 → 1044 → 1048, Empower con rapporto 5,9 e
+  3,2 contro 0,76). Alle 15:30 fatto su 31 istanze su 32, tutti "all went through: True", 12,7-13,4 s.
+  Dopo il push i muri di 17-31 sono saliti di 5-8 stage (-17 1035 → 1043, -23 1004 → 1012, -24 1007 → 1012,
+  -25 1016 → 1024, -31 953 → 960).
+- **Rarità dei guardiani** su 0-16 al primo giro: Vermilion Common → Uncommon su 2-15 (30 contratti
+  l'una), attesa dell'animazione 7,1-7,6 s e Magic Quarters chiuso dal task. -0 e -1 erano già Uncommon,
+  -16 è all'evoluzione 4; su 17-31 solo -19 (alle 12:16), le altre all'evoluzione 4.
+- **Sfide a eroe, sette giri completi:** -27 Luana, -24 Cirilo (presa al muro alle 11:13, finita nei primi
+  stage dopo l'Empower, rimessa la squadra alle 12:42), -11 Ina, -13 Astrid, -15 Blaze, -3 Solaine (con la
+  squadra migliore intorno: Talia → Asmondai, Muriel → Valerius; poi Solaine → Talia), -29 Boris (già in
+  squadra). Nessun "not as planned".
+- **Controlli orari 13:30-19:35** (`tools\Fleet`): nessun `[FAILED] Task`, nessun loading bloccato, nessun
+  badge acceso 45+ minuti oltre a quelli voluti. Cose viste:
+  - -6 alle 14:35, `mismatch hero Asmondai levels: game=t1 M,M,M,L,L,L,L,L;M,M,M,L,L,L
+    ui=M,M,M,L,L,L,M,M;M,M,M,M,M,M`: il gioco aveva appena sbloccato Asmondai (tier 1, niente gear) e lo
+    schermo mostra il pannello di blocco solo del tier successivo, quindi legge "vuote" le righe che il gioco
+    dice "bloccate". Solo log (il pianificatore distingue L solo sulla riga del tier 2, uguale): il
+    confronto ora le tratta uguali (2906830). Alle 14:38 la schermata "nuovo eroe" l'ha chiusa il watchdog.
+  - -2 alle 17:17, `mismatch experiments next: game=17:17:41 ui=18:17:41`: il giro è caduto esattamente a
+    170 s dalla fine (`free_speedup_seconds`), il pulsante non era ancora Free; due minuti dopo accelerazione
+    gratuita, riscossa e nuovo esperimento. Una visita in più, primo caso della giornata: lasciato.
+  - -12, OraclesGift acceso dalle 18:07 alle 19:30 con il dono del giorno già riscosso (dati): il task fa
+    una visita sola per giorno di gioco, come da regola; spento da solo.
+  - Riavvii programmati delle 17:00 su tutti e due i PC: tutte su in ~10 minuti.
+  - Muri di 17-31 alle 19:35: 1043, 1073, 1073, 1008, 992, 996, 1014, 1012, 1024, 980, 1049, 1024, 990, 1003, 960.
+- **Censimento delle funzioni del gioco non usate dal bot** (chiesto dall'utente alle 19:00: 143 handler di
+  `HandlerLoader` contro il sorgente, i `NotificationType` mai usati, guida e wiki):
+  - utili ma non sbloccate: missioni dungeon del Warfront (`DungeonMissionsHandler`, 70 e 120 stelle, 50
+    Elixir of Life l'una al giorno), Tower of Souls (`TowerOfSoulsHandler`: Orbs of Prophecy gratuiti fino a
+    un tetto, missioni che danno Soul Stones, `GetBestSquad()`);
+  - fatte su richiesta (538375a, provate su -17 alle 19:26): `MercenariesTask` (`PirateShipHandler.
+    CanHireMercenary()`, -17: 298 contratti, costo 1000 - non apre), i tomi tenuti per il reclutamento in
+    Forbidden Knowledge (`HasResearchToBuyGod` disassemblato: ogni nodo ≥ `GodUnlockResearchReq` = 10;
+    `GodUnlockResearchCost` = 50; oggi i nodi più bassi sono a 0 su tutte), l'albero personale fermo al 50
+    (-17 a 28);
+  - badge mai visti accesi: `UnlockLedra` / `UnlockYamanoth` / `UnlockKramatak` (il reclutamento degli dei
+    qui sopra), `Prophet`, `LockerRewards`, `GuildApplication`;
+  - senza niente da fare (bonus automatici o già presi): achievement, Sacred Cards, Lost Inscriptions,
+    livello di fortuna, Sigilli della Profezia (riempiono da soli la barra delle bestie), perk e spirito di
+    gilda, milestone dei blueprint, premi delle stelle della campagna (nel bottino ogni 6 ore).
+- **DLL 538375a** (Mercenari, tomi, albero al 50, confronto L/M di Hall of Heroes) messa alle 19:30 in tutti
+  i 48 Mods (rinomina + copia): -17 la usa dalle 19:25, le altre dal riavvio delle 23:00.
+- Script dei controlli in `tools\Fleet`, disassemblatore in `tests\GameApi\dis_il2cpp.py`.
+
+**Dettagli e numeri della notte e della mattina:** sezioni "Fatto il 28/11 alle 10:45" e "Fatto il 28/11
+alle 05:10" qui sotto.
+
+**La lista "da verificare" della mattina del 28/11** (chiusa la sera: 3 prova chiusa, 4 push esteso, 6 visti dal vivo) (dettaglio più sotto in "Fatto il 28/11"):
 1. **Empower, regola della crescita** (default `[empowertask] empower_rule = "growth"`): al muro, col
    rapporto raggiunto, aspetta finché la crescita del banco degli ultimi 5 minuti batte la media della
    run; al massimo 90 minuti dopo il muro. Primi Empower veri: -22 alle 04:19, -20 alle 04:25, -28 alle
@@ -76,8 +183,6 @@ qui, `C:\Repos\FirestoneBot-test-backup\2026-11-28-admin-main` su DESKTOP-ADMIN.
    mini-event hero`), mail non lette, giri ripetuti di Scarab e Oracle Blessings. Da guardare: che a ogni
    sfida a eroe finita torni la squadra migliore. Dalle 12:20 anche `GuardianRarityTask` (rarità dei
    guardiani coi contratti): da vedere l'attesa dell'animazione (riga "rarity animation waited").
-
-**Dettagli e numeri della notte:** sezione "Fatto il 28/11 alle 05:10" qui sotto.
 
 **Fatto il 28/11 alle 10:45** (controllo della flotta chiesto dall'utente, build del branch delle 07:37 su 17-31):
 - **Errori:** nessun `[FAILED] Task` su 17-31 dalle 07:37. Solo i noti (`research state`, `weekly quests
@@ -216,7 +321,7 @@ qui, `C:\Repos\FirestoneBot-test-backup\2026-11-28-admin-main` su DESKTOP-ADMIN.
 > timer, quando si aggiornano, quale menu apre un numero di sottomenu) è **dedotto dai nomi**: la
 > fase 0 lo verifica prima di scrivere il resto.
 
-## Per una nuova chat: come continuare
+## Per una nuova chat: come continuare (storia del 26-27/11, superata dalla sezione "LEGGI PRIMA" in testa)
 
 Questa sezione basta per riprendere il lavoro senza la conversazione che l'ha prodotto. Il resto del
 file è la storia e il dettaglio.
@@ -620,7 +725,7 @@ Guardati il 27/11 pomeriggio (dai log 11:28-15:20 di -27 e -28):
 - AutoRetreat: clicca `goBackStage` 5 volte di fila e 2 vanno a vuoto mentre lo stage cambia (-27 e -28
   dalle 15:46). Non l'ho toccato io e non costa niente.
 
-## Stato (28/11 02:53, branch `game-state`)
+## Stato (28/11 02:53, branch `game-state`, prima del merge: storia)
 
 **Il test di 12 ore gira su Steam-27 e, dal 27/11 alle 12:01, anche su Steam-28** (scelta lasciata a
 me dall'utente: un secondo account per più varietà; Steam-26 resta su main come confronto; DLL di main
