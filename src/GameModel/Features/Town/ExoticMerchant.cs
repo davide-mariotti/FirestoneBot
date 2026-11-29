@@ -51,7 +51,7 @@ public static class ExoticMerchant
         return upgrades;
     }
 
-    /// <summary>The Sell tab's items in grid order, by their visible name ("Scroll of Health").</summary>
+    /// <summary>The Sell tab's items in grid order, by the game's item key ("cat1/scroll_of_health_S_I").</summary>
     public static List<(string Name, int Quantity)> SellItems()
     {
         var items = new List<(string, int)>();
@@ -95,7 +95,6 @@ public static class ExoticMerchant
         }
     }
 
-    // A typographic apostrophe would otherwise miss "Midas' Touch".
     private static string ItemName(Transform cell) =>
         (GameState.GetRef("sell item name", () => Item(cell).itemName) is { Length: > 0 } name ? name : Text(cell, Paths.ExoticMerchantLoc.SellLoc.ItemNameTxt)).Replace('’', '\'');
 

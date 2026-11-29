@@ -23,13 +23,13 @@ public class MerchantQuestTask : DailyQuestTask
     protected override string QuestName => "Merchant";
 
     /// <summary>
-    ///     Sold, by visible name and in this order: Health and Damage. Never Midas' Touch (scarce and
+    ///     Sold, by the game's item key (itemName, not the visible name) and in this order: Health and Damage. Never Midas' Touch (scarce and
     ///     precious, kept for a targeted use: the user, 28/11), never Scroll of Speed - the F2P guide's
     ///     main gold multiplier - nor anything not listed, like the instant gold and meteorite
     ///     consumables or a Barrel. An allowlist on purpose: a missing entry costs one daily quest, while
     ///     a blocklist missing a name could sell a Barrel.
     /// </summary>
-    private static readonly string[] SellOrder = { "Scroll of Health", "Scroll of Damage" };
+    private static readonly string[] SellOrder = { "cat1/scroll_of_health_S_I", "cat1/scroll_of_damage_S_I" };
 
     /// <summary>
     ///     The quest only, once SellOrder runs out: battle buffs the bot never uses, dozens on every
@@ -38,7 +38,7 @@ public class MerchantQuestTask : DailyQuestTask
     ///     boosts the instant gold items kept for manual use (the user's choice, 01/10).
     /// </summary>
     private static readonly string[] FallbackOrder =
-        { "Totem of Annihilation", "Totem of Agony", "Guardian's Rune", "Dragon Armor" };
+        { "cat1/totem_of_annihilation_I_I", "cat1/totem_of_agony_I_I", "cat1/guardians_rune_I_I", "cat1/dragon_armor_I_I" };
 
     protected override IEnumerator Work(int missing)
     {
