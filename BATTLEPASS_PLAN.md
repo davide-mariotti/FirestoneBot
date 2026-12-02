@@ -24,7 +24,7 @@ Le 27 sfide (wiki; livello minimo tra parentesi, gloria dopo il trattino):
 
 | Quando | Sfida | Codice | Chi la fa già | Cosa manca |
 |---|---|---|---|---|
-| Giorno | Dona 1500 monete di gilda (liv 10) 25 | `DonateGuildCoins` | niente | `EventChallengeActions.Donate` (esiste) |
+| Giorno | Dona 1500 monete di gilda (liv 10) 25 | `DonateGuildCoins` | niente | `EventChallengeActions.Donate` (esiste) + controllo della gilda BABA YAGA |
 | Giorno | 8 missioni sulla mappa, 25 | `CompleteMapMissions` | `MapMissionsTask` | niente: conta da sola |
 | Giorno | 4 ricerche Firestone, 25 | `FirestoneResearchesDaily` | `FirestoneResearchTask` | niente |
 | Sett. 1 | 100 uccisioni con [eroe], 130 | `KillEnemiesHeroWeek1` | niente | eroe in squadra (sezione 3) |
@@ -107,7 +107,7 @@ toccarli) e `TrainGuardian` se si scopre che è un'azione diversa da `Enlighten`
 |---|---|---|
 | `PersonalTreeUpgrades` (3 upgrade) | l'albero si ferma al 50, i token vanno alle War Machines | a 50 salta; sotto 50 fa gli upgrade (li farebbe comunque) |
 | `EnlightenmentGuardian`, `TrainGuardian` | Strange Dust: solo guardiani ed eroi | ok, è proprio guardiani |
-| `DonateGuildCoins` | si dona 1000 alla volta: 1500 sono 2000 | stessa soglia degli eventi (accettata il 30/09); solo se le monete bastano |
+| `DonateGuildCoins` | si dona 1000 alla volta: 1500 sono 2000 | solo gilda BABA YAGA (sezione 7), e solo se le monete bastano |
 | `ArcaneCrystalHits` (30) | spende piccozze | dopo la quest Miner (guardia `AfterQuest`) |
 | `ExoticMerchantUpgrades`, `ExoticMerchantSales` | monete esotiche / oggetti | dopo la quest Merchant (guardia `AfterQuest`) |
 | `TavernRolls` (40) | token della Taverna | dopo la quest Gamer; già così per gli eventi |
@@ -141,12 +141,20 @@ Verifica: un test unitario solo dove la logica è pura (la `switch` dei codici d
 e non entra nel progetto dei test): il resto si controlla col log in dry run, riga per sfida.
 Il file di test esiste già per le regole di testo (`ChallengeParserTests`); non ne serve uno nuovo.
 
-## 7. Domande aperte (default tra parentesi: si parte da questi)
+## 7. Decisioni (2 dicembre)
 
-1. **Albero personale a 50, sfida da 3 upgrade (settimana 2, 210 gloria):** salto (sì) o spendo 3 token?
-2. **Monete di gilda:** 1500 al giorno per 25 gloria. Donare ogni giorno 2000 monete vale quei 25? (sì, solo se
-   le monete avanzano; se servono allo shop di gilda, no)
-3. **Solo il necessario?** Per i 3500 basta il 56% della gloria. Salto le sfide costose quando il
-   traguardo 35 è già sicuro? (no: le faccio tutte, e lo si aggiunge dopo se serve)
-4. **Forzieri gear rari o meglio:** oggi `gear_chest_reserve` tiene da parte una scorta. Per la
-   sfida della settimana 4 posso toccarla? (no)
+1. **Monete di gilda:** l'utente ha deciso: si dona **solo se la gilda dell'account è BABA YAGA**, altrimenti
+   mai (vale anche per le sfide degli eventi, che oggi donano con `EventChallengeActions.Donate`).
+   Il nome si legge dal gioco, non dallo schermo: `GuildManagement.MyGuild` (`GuildDataBasic.name`),
+   una lettura nuova in `GameState` (`GuildName`), confronto senza maiuscole. Nome illeggibile o
+   account senza gilda = non dona. Il controllo sta dentro `Donate`, così vale per tutti i chiamanti.
+2. **Albero personale a 50:** salta. Le 210 gloria non valgono 3 token tolti alle War Machines; sotto
+   il 50 gli upgrade si fanno comunque (e contano).
+3. **Solo il necessario:** no, si fanno tutte quelle gestite. Il costo è già dentro le regole della
+   sezione 4 (le sfide aspettano la quest giornaliera) e un controllo "traguardo 35 sicuro" sarebbe
+   una proiezione in più da mantenere. Si aggiunge solo se la sonda mostra sfide che costano caro.
+4. **Scorta dei forzieri (`gear_chest_reserve`):** non si tocca. La sfida dei forzieri rari è una
+   delle 6 della settimana 4 (170 su 1000): se la scorta non basta, resta incompleta.
+
+Con 1 e 2 fuori, le sfide perse sono 2 su 27 (la donazione senza BABA YAGA, l'albero a 50): ~235 gloria
+a settimana al massimo, dentro il margine del 44% sopra i 3500.
