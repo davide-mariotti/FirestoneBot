@@ -24,7 +24,7 @@ Le 27 sfide (wiki; livello minimo tra parentesi, gloria dopo il trattino):
 
 | Quando | Sfida | Codice | Chi la fa già | Cosa manca |
 |---|---|---|---|---|
-| Giorno | Dona 1500 monete di gilda (liv 10) 25 | `DonateGuildCoins` | niente | `EventChallengeActions.Donate` (esiste) + controllo della gilda BABA YAGA |
+| Giorno | Dona 1500 monete di gilda (liv 10) 25 | `DonateGuildCoins` | niente | `EventChallengeActions.Donate` (esiste) + il task salta se la gilda non è BABA YAGA |
 | Giorno | 8 missioni sulla mappa, 25 | `CompleteMapMissions` | `MapMissionsTask` | niente: conta da sola |
 | Giorno | 4 ricerche Firestone, 25 | `FirestoneResearchesDaily` | `FirestoneResearchTask` | niente |
 | Sett. 1 | 100 uccisioni con [eroe], 130 | `KillEnemiesHeroWeek1` | niente | eroe in squadra (sezione 3) |
@@ -107,35 +107,31 @@ toccarli) e `TrainGuardian` se si scopre che è un'azione diversa da `Enlighten`
 |---|---|---|
 | `PersonalTreeUpgrades` (3 upgrade) | l'albero si ferma al 50, i token vanno alle War Machines | a 50 salta; sotto 50 fa gli upgrade (li farebbe comunque) |
 | `EnlightenmentGuardian`, `TrainGuardian` | Strange Dust: solo guardiani ed eroi | ok, è proprio guardiani |
-| `DonateGuildCoins` | si dona 1000 alla volta: 1500 sono 2000 | solo gilda BABA YAGA (sezione 7), e solo se le monete bastano |
+| `DonateGuildCoins` | si dona 1000 alla volta: 1500 sono 2000 | solo gilda BABA YAGA (sezione 7, solo per il pass, non per gli eventi), e solo se le monete bastano |
 | `ArcaneCrystalHits` (30) | spende piccozze | dopo la quest Miner (guardia `AfterQuest`) |
 | `ExoticMerchantUpgrades`, `ExoticMerchantSales` | monete esotiche / oggetti | dopo la quest Merchant (guardia `AfterQuest`) |
 | `TavernRolls` (40) | token della Taverna | dopo la quest Gamer; già così per gli eventi |
 | Midas | prezioso | nessuna sfida lo tocca |
 
-## 5. Fase 0: la sonda (prima di scrivere il task)
+## 5. Niente sonda: i dubbi si chiudono in dry run (decisione dell'utente, 2 dicembre)
 
-Una riga di log al giorno su Steam-27 (stesso metodo di `GameStateProbe`), che scrive per ogni
-`bpChallenges`: codice, tipo, `currentProgress/requirement`, `completed`, `CheckChallengeUnlocked`,
-più `heroesOnChallenge`. Da rispondere con dati veri:
-1. Completare una sfida dà subito gloria o serve altro? (`gloryReward`, `OnGloryGain`)
-2. `heroesOnChallenge`: gli eroi sono 1 per settimana? Le uccisioni contano solo per l'eroe in squadra?
-3. A che ora scattano le giornaliere (`ResetBpProgress(OnDayChange)`) rispetto al reset 10:00 UTC
-   di `GameDay`? E l'azzeramento del mese?
-4. I contatori delle sfide di missione, spedizioni, arena e ricerche salgono davvero da soli?
-5. `KillEnemiesGuardian`: basta il guardiano che c'è già?
-6. Quanto dura una spedizione: 10 in 7 giorni si fanno?
-
-Se un punto smentisce il piano si cambia prima, non dopo.
+La sonda separata non serve. Il task parte in dry run su Steam-27 e logga una riga per sfida
+(codice, tipo, progresso, sbloccata, eroe): i dubbi che restano si leggono lì, senza un passo a parte.
+Cose da guardare nei primi log, e che non bloccano la scrittura:
+1. La gloria arriva da sola al completamento (nessun pulsante sulla scheda)?
+2. `heroesOnChallenge`: un eroe per settimana? Le uccisioni contano solo per l'eroe in squadra?
+3. Ora delle giornaliere (`ResetBpProgress(OnDayChange)`) e del mese rispetto al reset 10:00 UTC.
+4. `KillEnemiesGuardian`: basta il guardiano già in battaglia?
+5. Durata di una spedizione: 10 in 7 giorni si fanno?
+6. `GuildManagement.MyGuild` dà il nome.
 
 ## 6. Ordine e rilascio
 
-1. Sonda su Steam-27 (24 h), poi decisioni sui punti aperti sotto.
-2. `GameState.BattlePassChallenges` + `PathOfGloryChallengesTask` in dry run, Steam-27.
-3. `FormationTask` con l'eroe della sfida.
-4. Dry run spento su Steam-27, poi flotta (riavviare Steam-27 subito dopo il deploy, azzerare
+1. `GameState` (`BattlePassChallenges`, `BattlePassKillHero`, `GuildName`) + `PathOfGloryChallengesTask` in dry run, Steam-27.
+2. `FormationTask` con l'eroe della sfida.
+3. Dry run spento su Steam-27, poi flotta (riavviare Steam-27 subito dopo il deploy, azzerare
    `last_done_date` / `next_run` del task; le regole di rilascio dell'utente).
-5. Fase 2 (tipi di missione), poi fase 3 se serve.
+4. Fase 2 (tipi di missione), poi fase 3 se serve.
 
 Verifica: un test unitario solo dove la logica è pura (la `switch` dei codici dipende dalle DLL del gioco
 e non entra nel progetto dei test): il resto si controlla col log in dry run, riga per sfida.
@@ -143,11 +139,12 @@ Il file di test esiste già per le regole di testo (`ChallengeParserTests`); non
 
 ## 7. Decisioni (2 dicembre)
 
-1. **Monete di gilda:** l'utente ha deciso: si dona **solo se la gilda dell'account è BABA YAGA**, altrimenti
-   mai (vale anche per le sfide degli eventi, che oggi donano con `EventChallengeActions.Donate`).
-   Il nome si legge dal gioco, non dallo schermo: `GuildManagement.MyGuild` (`GuildDataBasic.name`),
-   una lettura nuova in `GameState` (`GuildName`), confronto senza maiuscole. Nome illeggibile o
-   account senza gilda = non dona. Il controllo sta dentro `Donate`, così vale per tutti i chiamanti.
+1. **Monete di gilda:** l'utente ha deciso: la sfida del pass dona **solo se la gilda dell'account è
+   BABA YAGA**, altrimenti no. **Gli eventi donano sempre** (le monete servono ai loro bonus): `Donate`
+   e `EventChallengeActions` non cambiano. Il controllo sta nel nuovo task, che salta `DonateGuildCoins`
+   prima di chiamare `Complete`. Il nome si legge dal gioco: `GuildManagement.MyGuild`
+   (`GuildDataBasic.name`), una lettura nuova in `GameState` (`GuildName`), confronto senza maiuscole.
+   Nome illeggibile o account senza gilda = non dona.
 2. **Albero personale a 50:** salta. Le 210 gloria non valgono 3 token tolti alle War Machines; sotto
    il 50 gli upgrade si fanno comunque (e contano).
 3. **Solo il necessario:** no, si fanno tutte quelle gestite. Il costo è già dentro le regole della
@@ -156,5 +153,5 @@ Il file di test esiste già per le regole di testo (`ChallengeParserTests`); non
 4. **Scorta dei forzieri (`gear_chest_reserve`):** non si tocca. La sfida dei forzieri rari è una
    delle 6 della settimana 4 (170 su 1000): se la scorta non basta, resta incompleta.
 
-Con 1 e 2 fuori, le sfide perse sono 2 su 27 (la donazione senza BABA YAGA, l'albero a 50): ~235 gloria
+Le sfide perse sono 2 su 27 (la donazione fuori da BABA YAGA, l'albero a 50): ~235 gloria
 a settimana al massimo, dentro il margine del 44% sopra i 3500.
