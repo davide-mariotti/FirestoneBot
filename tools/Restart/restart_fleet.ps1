@@ -81,9 +81,10 @@ function Get-GameLog([int]$n) { Join-Path (Get-GameDir $n) 'MelonLoader\Latest.l
 function Restore-Cfg([int]$n) {
     foreach ($cfg in Get-ChildItem (Join-Path (Get-GameDir $n) 'UserData') -ErrorAction SilentlyContinue | Where-Object Extension -eq '.cfg') {
         $bak = "$($cfg.FullName).bak"
-        # A full disk cuts the file mid-line (03/12: 18, 23, 29 at 4-16 KB): good means no leading NUL and a closing newline.
+        # A full disk cuts the file at a 4 KB block (03/12: 18, 23, 29 at 16384, 8192, 4096 bytes); a whole
+        # cfg ends there 1 time in 4096. The closing newline can't tell: apply_template writes none.
         $bytes = [IO.File]::ReadAllBytes($cfg.FullName)
-        if ($bytes.Length -gt 0 -and $bytes[0] -ne 0 -and $bytes[-1] -eq 10) { Copy-Item $cfg.FullName $bak -Force }
+        if ($bytes.Length -gt 0 -and $bytes[0] -ne 0 -and $bytes.Length % 4096 -ne 0) { Copy-Item $cfg.FullName $bak -Force }
         elseif (Test-Path $bak) { Copy-Item $bak $cfg.FullName -Force; Log "Steam-${n}: $($cfg.Name) empty, cut short or full of NULs, put back the copy of $((Get-Item $bak).LastWriteTime)" }
     }
 }
