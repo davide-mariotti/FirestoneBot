@@ -1,5 +1,13 @@
 # Piano: le sfide giornaliere e settimanali del Battle Pass (Path of Glory)
 
+> **Fatto il 03/12 (fasi 1 e 2, su tutte le istanze, senza dry run: richiesta dell'utente).**
+> `PathOfGloryChallengesTask` + `GameState.BattlePassChallenges` / `BattlePassKillHero` / `GuildName`;
+> `FormationTask` mette l'eroe della sfida. Primo giro su Steam-27 (03/12 14:00): settimana 1,
+> `heroesOnChallenge` = un eroe per settimana [Valerius, Cirilo, Ina, Burt], il testo del gioco dice
+> "Kill 100 enemies with the hero: Valerius.", Valerius entrato in squadra; gilda letta
+> ('&&&BOZKURT&&&': donazione saltata). Restano le fasi 3 e 4 (tipi di missione, forzieri rari,
+> `TrainGuardian`) e i dubbi 1, 3, 4, 5 della sezione 5, da leggere nei log.
+>
 > Scritto il 2026-12-02. Solo analisi: niente codice ancora. Oggi il bot incassa i premi del pass
 > (`PathOfGloryTask`) ma non guarda mai la scheda Challenges: le sfide si completano solo se un altro
 > task, per caso, fa la cosa giusta.

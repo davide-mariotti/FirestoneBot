@@ -54,7 +54,7 @@ public class FormationTask : BotTask
         Target = TargetNames(_target.Value);
 
         _forced = category.CreateEntry("forced_hero", "", "Forced Hero",
-            "(auto-managed, don't edit) - the hero put in for a mini-event challenge, taken out when it's done.");
+            "(auto-managed, don't edit) - the hero put in for a mini-event or Path of Glory challenge, taken out when it's done.");
     }
 
     private MelonPreferences_Entry<string> _forced;
@@ -63,10 +63,11 @@ public class FormationTask : BotTask
     // 28/11): the game's, once a card named the same hero this session or when it's the one already put in
     // (a restart, before the visit). None when the game has no such challenge: done, or no event - the
     // forced hero then comes out (Steam-27 28/11: Luana's done and claimed before the 11:17 restart).
+    // Otherwise the Path of Glory's "Kill 100 enemies with [hero]", checked against the game's own text of it.
     private string Wanted => GameState.MiniEventKillHero is { } hero &&
                              (hero == Tasks.Events.MiniEventTask.KillHeroConfirmed || hero == _forced?.Value)
         ? hero
-        : null;
+        : GameState.BattlePassKillHero;
 
     // The Wanted the last run decided on (null before the first run of a session: the saved forced hero).
     private string _handled;
@@ -112,7 +113,7 @@ public class FormationTask : BotTask
               FormationPlanner.Beats(best.Score, now, MinGain);
         _forced.Value = required ?? "";
         if (required != null || forcedBefore.Length > 0)
-            Debug($"[INFO] Formation: mini-event hero {wanted ?? "-"}{(wanted != null && required == null ? " (not owned)" : "")}, " +
+            Debug($"[INFO] Formation: challenge hero {wanted ?? "-"}{(wanted != null && required == null ? " (not owned)" : "")}, " +
                   $"forced before {(forcedBefore.Length > 0 ? forcedBefore : "-")}.");
 
         // The saved target stays unless the new one beats it by TargetMinGain on potential.

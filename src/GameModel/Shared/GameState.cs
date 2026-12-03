@@ -372,6 +372,71 @@ public static class GameState
 
     public static int? BattlePassUnclaimed => Get("path of glory", () => H.BattlePassHandler.unclaimedRewards);
 
+    // The pass challenges the event actions can do (BATTLEPASS_PLAN.md). TrainGuardian isn't mapped: whether
+    // it's Enlighten or another action isn't known yet; the missions, kills and researches count on their own.
+    private static Tasks.Events.ChallengeKind BattlePassKind(BpChallengeCode code) => code switch
+    {
+        BpChallengeCode.DonateGuildCoins => Tasks.Events.ChallengeKind.GuildDonation,
+        BpChallengeCode.OpenChests => Tasks.Events.ChallengeKind.OpenChests,
+        BpChallengeCode.EnlightenmentGuardian => Tasks.Events.ChallengeKind.EnlightenGuardians,
+        BpChallengeCode.MeteoriteResearches => Tasks.Events.ChallengeKind.MeteoriteResearches,
+        BpChallengeCode.TavernRolls => Tasks.Events.ChallengeKind.TavernPlays,
+        BpChallengeCode.PersonalTreeUpgrades => Tasks.Events.ChallengeKind.TreeOfLifeUpgrades,
+        BpChallengeCode.ExoticMerchantUpgrades => Tasks.Events.ChallengeKind.ExoticUpgrades,
+        BpChallengeCode.ArcaneCrystalHits => Tasks.Events.ChallengeKind.CrystalHits,
+        BpChallengeCode.ExoticMerchantSales => Tasks.Events.ChallengeKind.SellItems,
+        _ => Tasks.Events.ChallengeKind.NotHandled
+    };
+
+    /// <summary>The pass's unlocked challenges (week open, level enough), done or not.</summary>
+    public static List<(string Code, Tasks.Events.ChallengeKind Kind, int Done, int Target, bool Completed)> BattlePassChallenges =>
+        GetRef("path of glory challenges", () =>
+        {
+            var h = H.BattlePassHandler;
+            var list = new List<(string, Tasks.Events.ChallengeKind, int, int, bool)>();
+            foreach (var kv in h.bpChallenges)
+                if (h.CheckChallengeUnlocked(kv.Key))
+                    list.Add((kv.Key.ToString(), BattlePassKind(kv.Key), kv.Value.currentProgress, kv.Value.requirement, kv.Value.completed));
+            return list;
+        });
+
+    /// <summary>
+    ///     The hero of the first unlocked, unfinished "Kill 100 enemies with [hero]" pass challenge, when the
+    ///     account has it: one of heroesOnChallenge that the game's own text of the challenge names.
+    /// </summary>
+    public static string BattlePassKillHero => GetRef("path of glory kill hero", () =>
+    {
+        var h = H.BattlePassHandler;
+        foreach (var code in new[] { BpChallengeCode.KillEnemiesHeroWeek1, BpChallengeCode.KillEnemiesHeroWeek2,
+                     BpChallengeCode.KillEnemiesHeroWeek3, BpChallengeCode.KillEnemiesHeroWeek4 })
+        {
+            if (!h.bpChallenges.ContainsKey(code) || h.bpChallenges[code].completed || !h.CheckChallengeUnlocked(code)) continue;
+            var text = h.GetChallengeDescription(code) ?? "";
+            foreach (var hero in h.heroesOnChallenge)
+                if (text.IndexOf(hero.ToString(), StringComparison.OrdinalIgnoreCase) >= 0 && H.HeroServerHandler.heroesDict.ContainsKey(hero))
+                    return hero.ToString();
+        }
+
+        return null;
+    });
+
+    /// <summary>The pass's kill challenges as the game words them, with its heroes, for the log.</summary>
+    public static string BattlePassKillDescribe => GetRef("path of glory kill describe", () =>
+    {
+        var h = H.BattlePassHandler;
+        var heroes = new List<string>();
+        foreach (var hero in h.heroesOnChallenge) heroes.Add(hero.ToString());
+        var texts = new List<string>();
+        foreach (var code in new[] { BpChallengeCode.KillEnemiesHeroWeek1, BpChallengeCode.KillEnemiesHeroWeek2,
+                     BpChallengeCode.KillEnemiesHeroWeek3, BpChallengeCode.KillEnemiesHeroWeek4 })
+            if (h.CheckChallengeUnlocked(code))
+                texts.Add($"'{h.GetChallengeDescription(code)}'");
+        return $"heroes [{string.Join(", ", heroes)}], {string.Join(", ", texts)}";
+    });
+
+    /// <summary>The account's guild name; null without a guild or unreadable.</summary>
+    public static string GuildName => GetRef("guild name", () => H.GuildManagement.myGuild?.basicData?.name);
+
     // ---- Daily free claims: their handlers keep the last claim's server time.
 
     public static bool? OraclesGiftClaimable => Get("oracle's gift last claim", () => H.OraclesGiftDailyClaimHandler.lastClaim) is { } last
