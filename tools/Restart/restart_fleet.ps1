@@ -25,7 +25,8 @@
     (%TEMP%\restart_fleet.paused) until a restart is started by hand. The three bats on the desktop
     (tools\Restart\desktop) wrap -Stop, -Instance and the Firestone_Riavvio task.
 
-    Before each start, a game cfg a BSOD left full of NULs is put back from the copy the last start kept.
+    Before each start, a game cfg a BSOD left full of NULs, or a full disk cut short, is put back from the
+    copy the last start kept.
 
     An instance without a Sandboxie box folder (Steam-0 on the main PC) is run outside the sandbox.
     Every step is logged to %TEMP%\restart_fleet.log.
@@ -80,9 +81,10 @@ function Get-GameLog([int]$n) { Join-Path (Get-GameDir $n) 'MelonLoader\Latest.l
 function Restore-Cfg([int]$n) {
     foreach ($cfg in Get-ChildItem (Join-Path (Get-GameDir $n) 'UserData') -ErrorAction SilentlyContinue | Where-Object Extension -eq '.cfg') {
         $bak = "$($cfg.FullName).bak"
-        $stream = [IO.File]::OpenRead($cfg.FullName); $first = $stream.ReadByte(); $stream.Close()
-        if ($first -gt 0) { Copy-Item $cfg.FullName $bak -Force }
-        elseif (Test-Path $bak) { Copy-Item $bak $cfg.FullName -Force; Log "Steam-${n}: $($cfg.Name) empty or full of NULs, put back the copy of $((Get-Item $bak).LastWriteTime)" }
+        # A full disk cuts the file mid-line (03/12: 18, 23, 29 at 4-16 KB): good means no leading NUL and a closing newline.
+        $bytes = [IO.File]::ReadAllBytes($cfg.FullName)
+        if ($bytes.Length -gt 0 -and $bytes[0] -ne 0 -and $bytes[-1] -eq 10) { Copy-Item $cfg.FullName $bak -Force }
+        elseif (Test-Path $bak) { Copy-Item $bak $cfg.FullName -Force; Log "Steam-${n}: $($cfg.Name) empty, cut short or full of NULs, put back the copy of $((Get-Item $bak).LastWriteTime)" }
     }
 }
 
