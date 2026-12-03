@@ -36,9 +36,8 @@ questo file con quello che fai e coi numeri visti nei log.
 - da non fare: dungeon del Warfront e Tower of Souls (non sbloccati su nessun account), oggetti di gilda
   (`ClaimMemberRewardsFromGuildItems`: servirebbe la top 10 delle gilde in Chaos Rift), la schermata "nuovo
   eroe" (`HeroUnlock`: la chiude il watchdog e va bene così);
-- **Frostfire Festival** (dal 03/12 verso le 10:00): l'utente pensava che il task degli eventi lo gestisse,
-  ma non c'è nessun task Frostfire (EventTask: Decorated Heroes, Mini, New Player, Trick or Treat). Gliel'ho
-  detto il 28/11 sera: aspetta la sua risposta prima di farlo (dati in `FrostfireFestivalHandler`).
+- **Frostfire Festival**: il 03/12 l'utente ha chiesto che venga gestito; `FrostfireFestivalTask` fatto lo stesso
+  giorno (EVENTS_PLAN.md, sezione 4). Il gioco lo dà dal 10/12 10:00 al 25/12 10:00.
 
 **Dove gira.** Su **tutte le 32 istanze**, la stessa DLL:
 - Steam-17..31 su PC-Guesly (questo PC): box `C:\Sandbox\dmari\SteamB<N>`, DLL solo nel `Mods` reale

@@ -76,7 +76,7 @@ il 30/09.
 | Spring ("Nature's Dance") | calendario | aprile | ~apr 2027 | fiori → scambio | ❌ sezione 3 |
 | Tropicana | calendario | giugno | ~giu 2027 | conchiglie → scambio | ❌ sezione 3 |
 | Space ("Astral Alignment") | calendario | agosto | ~ago 2027 | capsule → scambio | ❌ sezione 3 |
-| Frostfire Festival | speciale | dicembre | **03/12 verso le 10:00** (carta già in elenco) | regali da aprire, milestone | ❌ sezione 4 |
+| Frostfire Festival | speciale | dicembre | **10/12 10:00 - 25/12 10:00** (date dal gioco, 3.68) | regali da aprire, milestone | ✅ `FrostfireFestivalTask` (sezione 4) |
 | Anniversario | speciale | aprile, 2 settimane | ~apr 2027 | check-in, milestone, scambio | ⚠️ sezione 5 |
 | New Player Event | per account nuovi | una volta | - | come l'anniversario | ✅ `NewPlayerEventTask` |
 | Eventi dei server nuovi, Warfront expansion | classifica | una volta | - | premi ai primi in classifica | niente da automatizzare |
@@ -125,7 +125,7 @@ raccolta, e a fine evento ne restavano fino a ~12.000. Il Winter Festival usa un
 4. Verifica su Steam-0: acquisti solo delle voci attese, la valuta che scende, niente sui tab a
    pagamento; poi rollout sulla flotta e righe in TESTING.md e nel template.
 
-## 4. Frostfire Festival (03/12)
+## 4. Frostfire Festival (10/12)
 
 Evento speciale, 2 settimane (nel 2025 dal 4 al 19 dicembre), livello 10; la carta c'è già
 nell'elenco eventi ("Frostfire Festival", in arrivo). Secondo il wiki si aprono dei regali: ognuno dà
@@ -146,6 +146,16 @@ vivo):**
 - Quindi è un regalo al giorno, e il task può partire con `InProgress() && CanClaimNow()` senza aprire
   niente. La richiesta al server si chiama `ClaimFrostfireFestivalDaily`.
 - Vedi GAMESTATE_PLAN.md, "Funzioni nuove trovate nel dump".
+
+**Fatto il 03/12** (`FrostfireFestivalTask`, arrivato con la 3.68, build 27111160): il task legge
+l'handler e, se `CanClaimNow()`, apre `MenuName.FrostfireFestival` (navigazione del gioco, o la carta),
+preme il primo regalo non aperto (`FrostfireFestivalMech.gifts`, `clickButton`) e `openButton`, aspetta
+`FrostfireRewards` e `todayClaimed`, preme Accept, poi chiude offerte e schermata con
+`CloseLastOnMenuStack`. Le offerte dell'host (`FrostfireOffers`, due pacchetti) sono a pagamento: mai
+toccate. La milestone dei 7 giorni (avatar) non ha un claim nel codice del gioco oltre al popup: da
+vedere dal vivo. Il 03/12 su Steam-17 il gioco dà l'evento **dal 10/12 10:00 al 25/12 10:00** (la carta
+c'è già, tra quelli in arrivo): il task si riprogramma da solo all'inizio, 10/12 alle 10:02. Da
+verificare quel giorno: `Frostfire gift N opened: claimed today True, days 0 -> 1` su tutte le 32.
 
 ## 5. Anniversario (aprile)
 
@@ -205,7 +215,7 @@ schermata aperta dopo un click: `Watchdog.DumpActiveScreens()`. La carta dell'ev
 | ~14/10, ~19/10 | Ethereal miners, Team effort (mini-eventi, già tra i nomi di `MiniEventTask`) |
 | 23/10, 10:00 | Halloween: task fatto il 24/10 (sezione 3) |
 | novembre | Decorated Heroes: medaglie (sezione 6) |
-| 03/12, 10:00 | Frostfire Festival (sezione 4) |
+| 10/12, 10:00 | Frostfire Festival: primo regalo dal vivo (sezione 4) |
 | ~19/12 | Winter Festival: conferma del task di calendario (sezione 3) |
 | aprile 2027 | Anniversario (sezione 5) |
 
